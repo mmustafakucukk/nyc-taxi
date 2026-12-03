@@ -151,11 +151,23 @@ Sonuc:
 - Ucret sutunlarini toplayip total_amount'u yeniden uretmeye calismayin, sonuc guvenilmez.
 - Bu satirlar temizlikte silinmedi, cunku total_amount dogru. Sadece bilesenleri toplamak yanlis sonuc verir.
 
-## Temizlikte turetilecek sutunlar
+## Temizlikte eklenen sutunlar (20 -> 30)
+
+Ham veride 20 sutun var. `temizle.py` 10 sutun ekler, temiz veri 30 sutunlu olur. Ilk 6'si ayni tablodaki
+sutunlardan hesaplanir (`withColumn`, temizlik kurallarindan once). Son 4'u bolge kodlarinin adini getirmek icin
+`taxi_zone_lookup.csv` ile birlestirilerek eklenir (broadcast join, temizlikten sonra).
 
 | Sutun | Hesap | Neden |
 |---|---|---|
-| trip_duration_min | (inis - binis) dakika | Sure analizi ve ML hedefi |
+| trip_duration_min | (inis - binis) dakika | Sure analizi ve ML hedefi. Ham veride sure yok, "sure < 1 dk" ve "sure > 180 dk" temizlik kurallari buna dayanir |
+| pickup_date | binis zamaninin tarih kismi (ornek 2026-01-15) | Gunluk analiz ve hareketli ortalama icin gruplama anahtari |
 | pickup_hour | binis saati (0-23) | Saatlik analiz |
-| pickup_dayofweek | binis gunu | Gunluk analiz |
-| avg_speed_mph | mesafe / (sure / 60) | Imkansiz hizlari yakalamak |
+| pickup_dayofweek | binis gunu (1 = Pazar, 7 = Cumartesi) | Gun x saat isi haritasi, gunluk analiz |
+| pickup_month | binis ayi, yyyy-MM bicimi (ornek 2026-01) | Ciktiyi ay ay dosyalara yazmak ve aylari kiyaslamak |
+| avg_speed_mph | mesafe / (sure / 60), sure 0 veya negatifse bos | Imkansiz hizlari yakalamak ("hiz > 80 mph" kurali) |
+| PU_Borough | PULocationID'nin ilce adi (zone tablosuyla join) | Ham veride sadece bolge kodu var. Ilce bazli binis analizi |
+| PU_Zone | PULocationID'nin bolge (semt) adi (zone tablosuyla join) | Bolge ve rota analizleri |
+| DO_Borough | DOLocationID'nin ilce adi (zone tablosuyla join) | Ilceler arasi yolculuk matrisi |
+| DO_Zone | DOLocationID'nin bolge (semt) adi (zone tablosuyla join) | Bolge ve rota analizleri |
+
+Kodu 264 (Unknown) veya 265 (Outside of NYC) olan bolgeler gercek semt degildir, bolge analizinde filtrelenmelidir.
