@@ -72,4 +72,4 @@ Toplam satir: **11,077,206**, sutun sayisi: **20**
 Ocak-Mart 2026 disinda baslayan yolculuk: **10**
 
 
-_Script calisma suresi: 36.4 sn_
+_Script calisma suresi: 24.3 sn_

@@ -100,6 +100,57 @@ Bu sutunlardaki sayilar miktar degil kategori. Ortalamalarini almak anlamsiz.
    sayida hatali kayittan geliyor. Temizlik esiklerini bu dilimlere bakarak secegiz.
 3. **Tarih disi kayitlar.** 2008-2009 tarihli ve Nisan 2026'ya tasan 10 kayit var (arac saati hatasi).
 
+## Ucret sutunlari: total_amount nasil olusur?
+
+`fare_amount` sadece taksimetrenin sure ve mesafeden hesapladigi ana ucrettir. `total_amount` ise yolcudan
+alinan her seyin toplamidir: ana ucret + vergiler + ek ucretler + kartla verilen bahsis. Nakit bahsis
+`total_amount`'a dahil degil, cunku kaydedilmiyor.
+
+Beklenen formul:
+
+`total_amount` = `fare_amount` + `extra` + `mta_tax` + `tip_amount` + `tolls_amount` + `improvement_surcharge` + `congestion_surcharge` + `Airport_fee` + `cbd_congestion_fee`
+
+**total_amount ile fare_amount arasindaki fark**
+
+Ocak ayi temiz verisinden 300 bin satirlik rastgele ornekle olculdu:
+
+| Olcum | Deger |
+|---|---|
+| Ortalama fare_amount | 21,04 $ |
+| Ortalama total_amount | 29,63 $ |
+| Ortalama fark | 8,59 $ (medyan oran: fare_amount'in %52'si) |
+| total_amount > fare_amount olan satir | %99,9 (her yolculuga en az 1 $ iyilestirme ucreti ve 0,50 $ MTA vergisi ekleniyor) |
+| total_amount < fare_amount olan satir | %0,08 (iade/duzeltme gibi hatali kayitlar) |
+| Ortalama fark, kredi karti / nakit | 10,04 $ / 5,68 $ (kartta ort. bahsis 4,10 $, nakitte 0 $) |
+
+Farkin bilesenleri (satir basina ortalama):
+
+| Bilesen | Ortalama | Farktaki pay |
+|---|---|---|
+| tip_amount | 2,66 $ | %33 |
+| congestion_surcharge | 1,59 $ | %20 |
+| extra | 1,09 $ | %14 |
+| improvement_surcharge | 0,97 $ | %12 |
+| cbd_congestion_fee | 0,53 $ | %7 |
+| tolls_amount | 0,52 $ | %7 |
+| mta_tax | 0,50 $ | %6 |
+| Airport_fee | 0,11 $ | %1 |
+
+**Bilinen veri kalitesi sorunu: sutunlar total_amount'a birebir toplanmiyor**
+
+Ayni orneklemde satirlarin sadece %62'sinde yukaridaki formul `total_amount` ile birebir tuttu. Iki neden bulundu:
+
+| Neden | Etkilenen kayitlar | Ne oluyor? |
+|---|---|---|
+| Vendor 1 ek ucretleri iki kez yaziyor | VendorID = 1, Flex Fare disindaki satirlarin %78,8'i (VendorID = 2'de %0,1) | `extra` sutunu trafik yogunlugu (2,50), merkez bolge (0,75) ve havalimani (1,75) ucretlerini de iceriyor. Ayni ucretler kendi sutunlarinda da yazili, toplayinca iki kez sayiliyor. Fark genelde 3,25 (= 2,50 + 0,75), 2,50, 1,75 veya 5,00. Bu satirlarin %93'u bu ucretler dusulunce aciklaniyor. |
+| Flex Fare'de bazi ucret sutunlari bos | payment_type = 0, `congestion_surcharge` ve `Airport_fee` her satirda bos | Bos sutunlar 0 sayilinca toplam eksik cikiyor. Ornekte Flex Fare satirlarinin %59'unda total_amount tam 2,50 $ fazla (bos birakilan trafik yogunlugu ucreti). Kalan Flex Fare farklari (5,50 $, 3,50 $ gibi) veriden aciklanamadi. |
+
+Sonuc:
+
+- Musterinin odedigi tutar icin **total_amount** kullanilmali, o dogru "toplam" alanidir.
+- Ucret sutunlarini toplayip total_amount'u yeniden uretmeye calismayin, sonuc guvenilmez.
+- Bu satirlar temizlikte silinmedi, cunku total_amount dogru. Sadece bilesenleri toplamak yanlis sonuc verir.
+
 ## Temizlikte turetilecek sutunlar
 
 | Sutun | Hesap | Neden |
